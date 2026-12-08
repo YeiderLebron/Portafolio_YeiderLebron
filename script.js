@@ -167,4 +167,91 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('formStatus').textContent = 'Formulario de demostración: no se envió ningún correo real.';
     form.reset();
   });
+
+  // Complementos multimedia de la ACT. 3. Si un CDN no carga, el contenido
+  // esencial sigue disponible mediante los enlaces y controles nativos.
+  if (window.GLightbox) {
+    window.GLightbox({ selector: '.glightbox', touchNavigation: true, loop: true });
+  }
+
+  if (window.Plyr) {
+    const audioElement = document.getElementById('portfolioAudio');
+    const videoElement = document.getElementById('portfolioVideo');
+    if (audioElement) {
+      try {
+        new window.Plyr(audioElement, {
+          controls: ['play', 'progress', 'current-time', 'duration', 'mute', 'volume']
+        });
+      } catch (error) {
+        console.warn('Plyr audio no pudo inicializarse; se mantienen los controles nativos.', error);
+      }
+    }
+    if (videoElement) {
+      try {
+        new window.Plyr(videoElement, {
+          youtube: { noCookie: true, rel: 0, modestbranding: 1 },
+          controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'fullscreen']
+        });
+      } catch (error) {
+        console.warn('Plyr video no pudo inicializarse; se mantiene el reproductor incrustado.', error);
+      }
+    }
+  }
+
+  // Música en bucle. Se intenta autoplay con sonido, pero el navegador puede
+  // exigir una primera interacción del visitante por sus políticas de autoplay.
+  const audioElement = document.getElementById('portfolioAudio');
+  const musicToggle = document.getElementById('musicToggle');
+  const musicStatus = document.getElementById('musicStatus');
+  if (audioElement && musicToggle) {
+    const musicIcon = musicToggle.querySelector('i');
+    const musicText = musicToggle.querySelector('span');
+
+    const syncMusicButton = () => {
+      const playing = !audioElement.paused && !audioElement.ended;
+      musicToggle.setAttribute('aria-pressed', String(playing));
+      musicToggle.setAttribute('aria-label', playing ? 'Pausar música' : 'Reproducir música');
+      if (musicIcon) musicIcon.className = playing ? 'fa-solid fa-pause' : 'fa-solid fa-play';
+      if (musicText) musicText.textContent = playing ? 'Pausar música' : 'Reproducir música';
+    };
+
+    audioElement.loop = true;
+    audioElement.addEventListener('play', syncMusicButton);
+    audioElement.addEventListener('pause', syncMusicButton);
+    audioElement.addEventListener('ended', syncMusicButton);
+
+    musicToggle.addEventListener('click', async () => {
+      if (audioElement.paused) {
+        try {
+          await audioElement.play();
+          if (musicStatus) musicStatus.textContent = 'La música está reproduciéndose y continuará en bucle.';
+        } catch (_) {
+          if (musicStatus) musicStatus.textContent = 'No se pudo iniciar el audio. Comprueba que el archivo esté en la carpeta audio/.';
+        }
+      } else {
+        audioElement.pause();
+        if (musicStatus) musicStatus.textContent = 'La música está pausada. Puedes reanudarla cuando quieras.';
+      }
+      syncMusicButton();
+    });
+
+    audioElement.addEventListener('error', () => {
+      if (musicStatus) musicStatus.textContent = 'No se pudo cargar la pista. Verifica que exista audio/yeider-ambient-loop.wav.';
+      musicToggle.disabled = true;
+    });
+
+    const autoplayAttempt = audioElement.play();
+    if (autoplayAttempt && typeof autoplayAttempt.then === 'function') {
+      autoplayAttempt.then(() => {
+        if (musicStatus) musicStatus.textContent = 'La música está reproduciéndose automáticamente y se repetirá en bucle.';
+        syncMusicButton();
+      }).catch(() => {
+        if (musicStatus) musicStatus.textContent = 'Tu navegador bloqueó el inicio automático con sonido. Pulsa Reproducir música una vez; después seguirá en bucle.';
+        syncMusicButton();
+      });
+    } else {
+      syncMusicButton();
+    }
+  }
+
 });
